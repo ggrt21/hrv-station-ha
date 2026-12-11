@@ -1,0 +1,27 @@
+{
+  "entity": {
+    "select": {
+      "control": { "default": "mdi:tune-variant" },
+      "duty": { "default": "mdi:sync" },
+      "speed": { "default": "mdi:fan" },
+      "boost": { "default": "mdi:fan-plus" }
+    },
+    "switch": {
+      "off": { "default": "mdi:power", "state": { "on": "mdi:power-off" } }
+    },
+    "sensor": {
+      "hrv_state": { "default": "mdi:hvac" },
+      "hrv_reason": { "default": "mdi:information-outline" },
+      "peak": { "default": "mdi:transmission-tower" },
+      "schedule": { "default": "mdi:calendar-clock" },
+      "boost_left": { "default": "mdi:timer-outline" },
+      "running": { "default": "mdi:fan" },
+      "firmware": { "default": "mdi:chip" },
+      "last_command": { "default": "mdi:console-line" }
+    }
+  },
+  "services": {
+    "set_peak": { "service": "mdi:transmission-tower-export" },
+    "cancel_peak": { "service": "mdi:calendar-remove" }
+  }
+}

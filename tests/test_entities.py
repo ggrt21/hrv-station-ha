@@ -1,0 +1,152 @@
+"""Commands from selects and the Off switch, and their errors."""
+
+from __future__ import annotations
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.hrv_station.const import DOMAIN
+from homeassistant.components.select import ATTR_OPTION, SERVICE_SELECT_OPTION
+from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+
+from .fake_station import FakeStation
+
+
+async def _select(hass: HomeAssistant, entity_id: str, option: str) -> None:
+    await hass.services.async_call(
+        "select",
+        SERVICE_SELECT_OPTION,
+        {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: option},
+        blocking=True,
+    )
+
+
+async def test_select_sends_command_and_refreshes(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """Speed 3 -> one command, state follows at once."""
+    await _select(hass, "select.hrv_station_speed", "3")
+    assert paired_station.commands == [("speed", "3")]
+    assert hass.states.get("select.hrv_station_speed").state == "3"
+    assert (
+        hass.states.get("sensor.hrv_station_last_command").state == "speed 3: accepted"
+    )
+
+
+async def test_every_select(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """Duty, boost and control send their option strings."""
+    await _select(hass, "select.hrv_station_duty", "Duty 5")
+    await _select(hass, "select.hrv_station_boost", "15 min")
+    await _select(hass, "select.hrv_station_control", "Auto")
+    assert paired_station.commands == [
+        ("duty", "Duty 5"),
+        ("boost", "15 min"),
+        ("control", "Auto"),
+    ]
+    assert hass.states.get("select.hrv_station_boost").state == "15 min"
+
+
+async def test_refused_shows_reason(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """409 -> HomeAssistantError with the station's reason, state unchanged."""
+    paired_station.state["control"] = "Auto"
+    with pytest.raises(HomeAssistantError) as exc:
+        await _select(hass, "select.hrv_station_speed", "3")
+    assert exc.value.translation_key == "refused"
+    assert exc.value.translation_placeholders["reason"] == (
+        "Auto is selected (Manual required)"
+    )
+    assert "Auto is selected (Manual required)" in str(exc.value)
+    assert hass.states.get("select.hrv_station_speed").state == "2"
+
+
+async def test_rate_limited(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """429 -> error, no retry (contract: toast only)."""
+    paired_station.rate_limit_next_command = True
+    with pytest.raises(HomeAssistantError) as exc:
+        await _select(hass, "select.hrv_station_speed", "3")
+    assert exc.value.translation_key == "rate_limited"
+    assert paired_station.commands == []
+
+
+async def test_busy_command_retried_once(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """503 (not taken) -> one retry, then it runs."""
+    paired_station.busy_next = 1
+    await _select(hass, "select.hrv_station_speed", "4")
+    assert paired_station.commands == [("speed", "4")]
+
+
+async def test_busy_twice_fails(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """503 twice -> busy error."""
+    paired_station.busy_next = 2
+    with pytest.raises(HomeAssistantError) as exc:
+        await _select(hass, "select.hrv_station_speed", "4")
+    assert exc.value.translation_key == "busy"
+
+
+async def test_command_401_starts_reauth(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """401 on a command -> error + reauth flow."""
+    paired_station.token = None
+    with pytest.raises(HomeAssistantError) as exc:
+        await _select(hass, "select.hrv_station_speed", "3")
+    assert exc.value.translation_key == "not_paired"
+    await hass.async_block_till_done()
+    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+
+async def test_off_switch(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """Switch ON -> off:true (unit stops); OFF -> off:false."""
+    await hass.services.async_call(
+        "switch",
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: "switch.hrv_station_off"},
+        blocking=True,
+    )
+    assert hass.states.get("switch.hrv_station_off").state == "on"
+    await hass.services.async_call(
+        "switch",
+        SERVICE_TURN_OFF,
+        {ATTR_ENTITY_ID: "switch.hrv_station_off"},
+        blocking=True,
+    )
+    assert hass.states.get("switch.hrv_station_off").state == "off"
+    assert paired_station.commands == [("off", True), ("off", False)]
+
+
+async def test_speed_restarts_after_off(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """Station rule since v3.0.13: a speed pick restarts a Manual Off."""
+    await hass.services.async_call(
+        "switch",
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: "switch.hrv_station_off"},
+        blocking=True,
+    )
+    await _select(hass, "select.hrv_station_speed", "3")
+    assert hass.states.get("switch.hrv_station_off").state == "off"
+
+
+async def test_unknown_option_value_hidden(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """A value missing from the station's list shows as unknown."""
+    paired_station.state["speed"] = "9"
+    await hass.config_entries.async_reload(setup_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("select.hrv_station_speed").state == "unknown"

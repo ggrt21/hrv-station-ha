@@ -1,0 +1,27 @@
+set_peak:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: hrv_station
+    start:
+      required: true
+      example: "2026-12-15T06:00:00-05:00"
+      selector:
+        datetime:
+    end:
+      required: true
+      example: "2026-12-15T09:00:00-05:00"
+      selector:
+        datetime:
+cancel_peak:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: hrv_station
+    start:
+      required: true
+      example: "2026-12-15T06:00:00-05:00"
+      selector:
+        datetime:

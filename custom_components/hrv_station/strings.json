@@ -1,0 +1,120 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add an HRV Station",
+        "description": "Enter the station's IP address or host name. Use this when the station is not found automatically.",
+        "data": { "host": "Host" },
+        "data_description": { "host": "IP address or host name of the station, for example 192.168.1.234." }
+      },
+      "zeroconf_confirm": {
+        "title": "Pair {name}",
+        "description": "Found {name} at {host}. Submit to show a 6-digit code on the station screen. If the station is paired with another Home Assistant, press Forget Home Assistant on the station first."
+      },
+      "pair": {
+        "title": "Enter the code",
+        "description": "Type the 6-digit code shown on the station screen. The code expires after 2 minutes.",
+        "data": { "code": "Code" }
+      },
+      "reauth_confirm": {
+        "title": "Re-pair the HRV Station",
+        "description": "The station at {host} no longer accepts this Home Assistant (it was forgotten or paired again). Submit to show a new code on the station. Entities and automations are kept."
+      },
+      "reconfigure": {
+        "title": "Change the station's address",
+        "data": { "host": "Host" },
+        "data_description": { "host": "New IP address or host name of the station." }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the station. Check that it is on and on the same network.",
+      "already_paired": "The station is already paired. Press Forget Home Assistant on the station, then try again.",
+      "locked": "Pairing is locked on the station after 5 wrong codes. Try again in {retry_after} s.",
+      "wrong_code": "Wrong code ({reason}).",
+      "invalid_code_format": "The code is 6 digits.",
+      "code_expired": "The code expired or was cancelled. A new code is on the station screen."
+    },
+    "abort": {
+      "already_configured": "This station is already configured. Its address was updated.",
+      "unsupported_api": "This station's firmware uses API {api}; this integration supports API 1. Update the integration or the firmware.",
+      "not_ipv4": "The station announced an IPv6 address only.",
+      "invalid_discovery": "The station's announcement has no id.",
+      "wrong_device": "Another device answers at this address, not this station.",
+      "reauth_successful": "Re-paired.",
+      "reconfigure_successful": "Address updated."
+    }
+  },
+  "entity": {
+    "select": {
+      "control": { "name": "Control" },
+      "duty": { "name": "Duty" },
+      "speed": { "name": "Speed" },
+      "boost": { "name": "Boost" }
+    },
+    "switch": {
+      "off": { "name": "Off" }
+    },
+    "sensor": {
+      "indoor_temperature": { "name": "Indoor temperature" },
+      "indoor_humidity": { "name": "Indoor humidity" },
+      "outdoor_temperature": { "name": "Outdoor temperature" },
+      "hrv_state": { "name": "HRV state" },
+      "hrv_reason": { "name": "HRV reason" },
+      "peak": {
+        "name": "Peak",
+        "state_attributes": {
+          "accept": { "name": "Accept peak events" },
+          "events": { "name": "Events" }
+        }
+      },
+      "schedule": { "name": "Schedule" },
+      "boost_left": { "name": "Boost left" },
+      "running": {
+        "name": "Running",
+        "state": {
+          "off": "Off",
+          "stopped": "Stopped",
+          "exchange": "Exchange",
+          "recirc": "Recirculate",
+          "max": "Max"
+        }
+      },
+      "firmware": { "name": "Firmware" },
+      "last_command": { "name": "Last command" }
+    }
+  },
+  "exceptions": {
+    "refused": { "message": "The station refused: {reason}" },
+    "rate_limited": { "message": "The station takes one command every 2 s. Try again in {retry_after} s." },
+    "peak_rate_limited": { "message": "Too many peak changes in a row. Try again in {retry_after} s." },
+    "busy": { "message": "The station is busy. Try again." },
+    "bad_request": { "message": "The station rejected the request: {reason}" },
+    "cannot_connect": { "message": "Cannot reach the HRV Station." },
+    "not_paired": { "message": "The station is no longer paired with Home Assistant. Re-pair it from Settings > Devices & services." },
+    "update_failed": { "message": "Reading the station failed: {error}" },
+    "wrong_device": { "message": "Another device answers at {host}, not this station. Change the address with Reconfigure." },
+    "entry_not_found": { "message": "No HRV Station with this config entry." },
+    "entry_not_loaded": { "message": "The HRV Station is not loaded." },
+    "entry_required": { "message": "Several HRV Stations are set up: choose one with config_entry_id." }
+  },
+  "services": {
+    "set_peak": {
+      "name": "Set peak event",
+      "description": "Stores a peak event on the station. The station stops the unit for the event and keeps it through reboots.",
+      "fields": {
+        "config_entry_id": { "name": "Station", "description": "Needed only when several stations are set up." },
+        "start": { "name": "Start", "description": "Start of the event. A time without an offset is Home Assistant's local time." },
+        "end": { "name": "End", "description": "End of the event: after the start, 12 h at most." }
+      }
+    },
+    "cancel_peak": {
+      "name": "Cancel peak event",
+      "description": "Removes the stored peak event with this start. Does nothing if there is none.",
+      "fields": {
+        "config_entry_id": { "name": "Station", "description": "Needed only when several stations are set up." },
+        "start": { "name": "Start", "description": "Start of the event to cancel." }
+      }
+    }
+  }
+}

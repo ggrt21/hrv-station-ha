@@ -1,0 +1,120 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Ajouter une HRV Station",
+        "description": "Entrez l'adresse IP ou le nom d'hôte de la station. À utiliser quand la station n'est pas trouvée automatiquement.",
+        "data": { "host": "Hôte" },
+        "data_description": { "host": "Adresse IP ou nom d'hôte de la station, par exemple 192.168.1.234." }
+      },
+      "zeroconf_confirm": {
+        "title": "Jumeler {name}",
+        "description": "{name} trouvée à {host}. Soumettez pour afficher un code à 6 chiffres sur l'écran de la station. Si la station est jumelée à un autre Home Assistant, appuyez d'abord sur Oublier Home Assistant sur la station."
+      },
+      "pair": {
+        "title": "Entrez le code",
+        "description": "Tapez le code à 6 chiffres affiché sur l'écran de la station. Le code expire après 2 minutes.",
+        "data": { "code": "Code" }
+      },
+      "reauth_confirm": {
+        "title": "Jumeler de nouveau la HRV Station",
+        "description": "La station à {host} n'accepte plus ce Home Assistant (elle l'a oublié ou a été jumelée de nouveau). Soumettez pour afficher un nouveau code sur la station. Les entités et automatisations sont conservées."
+      },
+      "reconfigure": {
+        "title": "Changer l'adresse de la station",
+        "data": { "host": "Hôte" },
+        "data_description": { "host": "Nouvelle adresse IP ou nouveau nom d'hôte de la station." }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre la station. Vérifiez qu'elle est allumée et sur le même réseau.",
+      "already_paired": "La station est déjà jumelée. Appuyez sur Oublier Home Assistant sur la station, puis réessayez.",
+      "locked": "Le jumelage est verrouillé sur la station après 5 codes erronés. Réessayez dans {retry_after} s.",
+      "wrong_code": "Code erroné ({reason}).",
+      "invalid_code_format": "Le code a 6 chiffres.",
+      "code_expired": "Le code a expiré ou a été annulé. Un nouveau code est affiché sur la station."
+    },
+    "abort": {
+      "already_configured": "Cette station est déjà configurée. Son adresse a été mise à jour.",
+      "unsupported_api": "Le micrologiciel de cette station utilise l'API {api}; cette intégration prend en charge l'API 1. Mettez à jour l'intégration ou le micrologiciel.",
+      "not_ipv4": "La station n'a annoncé qu'une adresse IPv6.",
+      "invalid_discovery": "L'annonce de la station n'a pas d'identifiant.",
+      "wrong_device": "Un autre appareil répond à cette adresse, pas cette station.",
+      "reauth_successful": "Jumelée de nouveau.",
+      "reconfigure_successful": "Adresse mise à jour."
+    }
+  },
+  "entity": {
+    "select": {
+      "control": { "name": "Contrôle" },
+      "duty": { "name": "Cycle" },
+      "speed": { "name": "Vitesse" },
+      "boost": { "name": "Boost" }
+    },
+    "switch": {
+      "off": { "name": "Arrêt" }
+    },
+    "sensor": {
+      "indoor_temperature": { "name": "Température intérieure" },
+      "indoor_humidity": { "name": "Humidité intérieure" },
+      "outdoor_temperature": { "name": "Température extérieure" },
+      "hrv_state": { "name": "État VRC" },
+      "hrv_reason": { "name": "Raison VRC" },
+      "peak": {
+        "name": "Pointe",
+        "state_attributes": {
+          "accept": { "name": "Accepter les pointes" },
+          "events": { "name": "Événements" }
+        }
+      },
+      "schedule": { "name": "Horaire" },
+      "boost_left": { "name": "Boost restant" },
+      "running": {
+        "name": "Fonctionnement",
+        "state": {
+          "off": "Arrêt",
+          "stopped": "Arrêté",
+          "exchange": "Échange",
+          "recirc": "Recirculation",
+          "max": "Max"
+        }
+      },
+      "firmware": { "name": "Micrologiciel" },
+      "last_command": { "name": "Dernière commande" }
+    }
+  },
+  "exceptions": {
+    "refused": { "message": "La station a refusé : {reason}" },
+    "rate_limited": { "message": "La station accepte une commande aux 2 s. Réessayez dans {retry_after} s." },
+    "peak_rate_limited": { "message": "Trop de changements de pointes d'affilée. Réessayez dans {retry_after} s." },
+    "busy": { "message": "La station est occupée. Réessayez." },
+    "bad_request": { "message": "La station a rejeté la requête : {reason}" },
+    "cannot_connect": { "message": "Impossible de joindre la HRV Station." },
+    "not_paired": { "message": "La station n'est plus jumelée à Home Assistant. Jumelez-la de nouveau dans Paramètres > Appareils et services." },
+    "update_failed": { "message": "La lecture de la station a échoué : {error}" },
+    "wrong_device": { "message": "Un autre appareil répond à {host}, pas cette station. Changez l'adresse avec Reconfigurer." },
+    "entry_not_found": { "message": "Aucune HRV Station avec cette entrée de configuration." },
+    "entry_not_loaded": { "message": "La HRV Station n'est pas chargée." },
+    "entry_required": { "message": "Plusieurs HRV Stations sont configurées : choisissez-en une avec config_entry_id." }
+  },
+  "services": {
+    "set_peak": {
+      "name": "Définir une pointe",
+      "description": "Enregistre une pointe sur la station. La station arrête l'appareil pendant la pointe et la conserve après un redémarrage.",
+      "fields": {
+        "config_entry_id": { "name": "Station", "description": "Requis seulement si plusieurs stations sont configurées." },
+        "start": { "name": "Début", "description": "Début de la pointe. Une heure sans décalage est l'heure locale de Home Assistant." },
+        "end": { "name": "Fin", "description": "Fin de la pointe : après le début, 12 h au maximum." }
+      }
+    },
+    "cancel_peak": {
+      "name": "Annuler une pointe",
+      "description": "Retire la pointe enregistrée qui commence à cette heure. Ne fait rien s'il n'y en a pas.",
+      "fields": {
+        "config_entry_id": { "name": "Station", "description": "Requis seulement si plusieurs stations sont configurées." },
+        "start": { "name": "Début", "description": "Début de la pointe à annuler." }
+      }
+    }
+  }
+}

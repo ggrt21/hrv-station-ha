@@ -1,0 +1,55 @@
+"""HRV Station: local link to the station, no broker."""
+
+from __future__ import annotations
+
+from homeassistant.const import CONF_HOST, Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
+
+from .api import HrvStationApi
+from .const import CONF_TOKEN, DOMAIN
+from .coordinator import HrvStationConfigEntry, HrvStationCoordinator
+from .services import async_setup_services
+
+PLATFORMS: list[Platform] = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the services once, for every station."""
+    async_setup_services(hass)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: HrvStationConfigEntry) -> bool:
+    """Set up one station."""
+    api = HrvStationApi(
+        async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_TOKEN]
+    )
+    coordinator = HrvStationCoordinator(hass, entry, api)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+
+    @callback
+    def _update_firmware() -> None:
+        """Keep the device's firmware version current after a station update."""
+        fw = coordinator.data.state.get("fw") if coordinator.data else None
+        if not fw:
+            return
+        registry = dr.async_get(hass)
+        device = registry.async_get_device(identifiers={(DOMAIN, str(entry.unique_id))})
+        if device and device.sw_version != fw:
+            registry.async_update_device(device.id, sw_version=fw)
+
+    entry.async_on_unload(coordinator.async_add_listener(_update_firmware))
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: HrvStationConfigEntry) -> bool:
+    """Unload one station."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
