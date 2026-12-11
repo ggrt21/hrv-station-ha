@@ -14,7 +14,10 @@ SCAN_INTERVAL: Final = timedelta(seconds=10)
 # /peaks is read every Nth poll (60 s) and right after each peak write.
 PEAKS_EVERY_N_POLLS: Final = 6
 
-REQUEST_TIMEOUT: Final = 5  # seconds
+REQUEST_TIMEOUT: Final = 5  # seconds, reads and pairing
+# Writes (/command, POST/DELETE /peaks): the station can take up to ~7 s
+# (2 s for the main loop to pick it up + its 5 s watchdog), then answers.
+WRITE_TIMEOUT: Final = 10  # seconds
 BUSY_RETRY_DELAY: Final = 1.0  # seconds, one retry after a 503
 
 DEVICE_NAME: Final = "HRV Station"

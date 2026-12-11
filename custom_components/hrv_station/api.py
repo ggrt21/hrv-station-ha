@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 import aiohttp
 
-from .const import BUSY_RETRY_DELAY, REQUEST_TIMEOUT
+from .const import BUSY_RETRY_DELAY, REQUEST_TIMEOUT, WRITE_TIMEOUT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -95,15 +95,22 @@ class HrvStationApi:
         *,
         auth: bool = True,
         retry_busy: bool = False,
+        timeout: float = REQUEST_TIMEOUT,
     ) -> dict[str, Any]:
-        """Send one request; return the JSON body of a 2xx answer."""
+        """Send one request; return the JSON body of a 2xx answer.
+
+        Only a 503 is retried (the station did not run it). A timeout or a
+        dropped connection is not: a write may have run.
+        """
         try:
-            return await self._request_once(method, path, body, auth=auth)
+            return await self._request_once(
+                method, path, body, auth=auth, timeout=timeout
+            )
         except BusyError:
             if not retry_busy:
                 raise
         await asyncio.sleep(BUSY_RETRY_DELAY)
-        return await self._request_once(method, path, body, auth=auth)
+        return await self._request_once(method, path, body, auth=auth, timeout=timeout)
 
     async def _request_once(
         self,
@@ -112,6 +119,7 @@ class HrvStationApi:
         body: dict[str, Any] | None,
         *,
         auth: bool,
+        timeout: float,
     ) -> dict[str, Any]:
         headers = {"Connection": "close", "Accept": "application/json"}
         if auth and self._token:
@@ -123,7 +131,7 @@ class HrvStationApi:
                     f"{self._base}{path}",
                     json=body,
                     headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                    timeout=aiohttp.ClientTimeout(total=timeout),
                 ) as resp:
                     status = resp.status
                     retry_after = resp.headers.get("Retry-After")
@@ -176,7 +184,11 @@ class HrvStationApi:
         A 503 means the station did not take the command, so one retry is safe.
         """
         data = await self._request(
-            "POST", "/command", {"cmd": cmd, "value": value}, retry_busy=True
+            "POST",
+            "/command",
+            {"cmd": cmd, "value": value},
+            retry_busy=True,
+            timeout=WRITE_TIMEOUT,
         )
         return bool(data.get("changed", False))
 
@@ -191,13 +203,17 @@ class HrvStationApi:
             "/peaks",
             {"start": format_utc(start), "end": format_utc(end)},
             retry_busy=True,
+            timeout=WRITE_TIMEOUT,
         )
         return bool(data.get("changed", False))
 
     async def cancel_peak(self, start: datetime) -> bool:
         """DELETE /peaks/<start>. Idempotent. Return ``changed``."""
         data = await self._request(
-            "DELETE", f"/peaks/{quote(format_utc(start), safe='')}", retry_busy=True
+            "DELETE",
+            f"/peaks/{quote(format_utc(start), safe='')}",
+            retry_busy=True,
+            timeout=WRITE_TIMEOUT,
         )
         return bool(data.get("changed", False))
 
