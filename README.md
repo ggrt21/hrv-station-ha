@@ -9,9 +9,9 @@ Custom integration for the **HRV Station** (ESP32-S3 touch station driving a Lif
 ## Install
 
 1. Home Assistant → **Settings → Marketplace** (HACS on older versions) → add this repository by link: `https://github.com/ggrt21/hrv-station-ha`, type *Integration*.
-2. Install **HRV Station**. No restart is needed.
+2. Install **HRV Station**, then **restart Home Assistant** (Settings → System → Restart). The *Discovered* card only appears after a restart.
 3. **Settings → Devices & services**: a *Discovered* card shows **HRV Station 81b6c4**. Click **Add**, then type the code shown on the station screen (it expires after 2 minutes).
-   Not discovered? **Add integration → HRV Station** and type the station's IP.
+   Not discovered, or you skipped the restart? **Add integration → HRV Station** and type the station's IP.
 
 If the station says it is already paired, press **Forget Home Assistant** on the station (Settings › Connection › Home Assistant) and start again.
 
@@ -57,7 +57,7 @@ Times need an offset or are taken as Home Assistant's local time. The station re
 
 1. On the station, set *Home Assistant link* to **Direct**. It removes its MQTT discovery entries.
 2. In Home Assistant, delete the old MQTT device *HRV Station* if it is still listed, **before** adding this integration — otherwise the new entities get `_2` ids.
-3. Install and pair as above. Entity ids are the same as the MQTT version, so dashboards, template helpers and history keep working. Set the device's area again.
+3. Install and pair as above. Entity ids are the same as the MQTT version, so dashboards, template helpers and history keep working. Check the device's area.
 4. Replace `mqtt.publish` to `hrvstation/<id>/peak/set` with `hrv_station.set_peak` / `cancel_peak`. Automations that cleared retained peak messages are no longer needed.
 
 ## Security

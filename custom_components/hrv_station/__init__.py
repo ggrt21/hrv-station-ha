@@ -40,9 +40,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: HrvStationConfigEntry) -
         if not fw:
             return
         registry = dr.async_get(hass)
-        device = registry.async_get_device(identifiers={(DOMAIN, str(entry.unique_id))})
-        if device and device.sw_version != fw:
-            registry.async_update_device(device.id, sw_version=fw)
+        # Not async_get_device(identifiers=...): deprecated in HA 2026.12,
+        # removed in 2027.8. The entry owns exactly this one device.
+        identifier = (DOMAIN, str(entry.unique_id))
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if identifier in device.identifiers and device.sw_version != fw:
+                registry.async_update_device(device.id, sw_version=fw)
 
     entry.async_on_unload(coordinator.async_add_listener(_update_firmware))
 

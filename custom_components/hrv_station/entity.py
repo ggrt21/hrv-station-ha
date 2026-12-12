@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -19,6 +19,9 @@ from .api import (
 )
 from .const import DEVICE_NAME, DOMAIN
 from .coordinator import HrvStationCoordinator
+
+# Refusals by the station's rules and the 2 s command limit.
+_USER_ERRORS = frozenset({"refused", "rate_limited"})
 
 
 class HrvStationEntity(CoordinatorEntity[HrvStationCoordinator]):
@@ -87,6 +90,14 @@ def to_ha_error(
         key = "cannot_connect"
     else:  # pragma: no cover - every subclass is listed above
         key = "cannot_connect"
+    if key in _USER_ERRORS:
+        # The station is fine; the user asked for something it won't do now.
+        # ServiceValidationError: toast only, no ERROR line in the HA log.
+        return ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key=key,
+            translation_placeholders=placeholders,
+        )
     return HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key=key,

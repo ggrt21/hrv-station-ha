@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hrv_station.const import DOMAIN
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 
 from .fake_station import FakeStation
@@ -116,10 +116,10 @@ async def test_set_peak_list_full(
 async def test_peak_rate_limited(
     hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
 ) -> None:
-    """429 on a peak write -> HomeAssistantError with Retry-After."""
+    """429 on a peak write -> ServiceValidationError with Retry-After."""
     paired_station.peak_writes_limited = True
     start = _future(24)
-    with pytest.raises(HomeAssistantError) as exc:
+    with pytest.raises(ServiceValidationError) as exc:
         await hass.services.async_call(
             DOMAIN,
             "set_peak",

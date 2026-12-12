@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 from pytest_homeassistant_custom_component.common import (
@@ -163,9 +164,16 @@ async def test_firmware_update_updates_device(
 ) -> None:
     """A new fw in /state updates the device's sw_version."""
     paired_station.state["fw"] = "4.6.1-elecrow"
-    freezer.tick(SCAN_INTERVAL)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    # async_get_device(identifiers=...) is deprecated in HA 2026.12
+    # (removed in 2027.8): the integration must not call it.
+    with patch.object(
+        dr.DeviceRegistry,
+        "async_get_device",
+        side_effect=AssertionError("deprecated async_get_device called"),
+    ):
+        freezer.tick(SCAN_INTERVAL)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
     device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, DEVICE_ID)})
     assert device.sw_version == "4.6.1-elecrow"
 

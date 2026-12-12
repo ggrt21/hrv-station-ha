@@ -9,7 +9,7 @@ from custom_components.hrv_station.const import DOMAIN
 from homeassistant.components.select import ATTR_OPTION, SERVICE_SELECT_OPTION
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .fake_station import FakeStation
 
@@ -53,9 +53,9 @@ async def test_every_select(
 async def test_refused_shows_reason(
     hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
 ) -> None:
-    """409 -> HomeAssistantError with the station's reason, state unchanged."""
+    """409 -> ServiceValidationError (toast, no ERROR log), reason, state unchanged."""
     paired_station.state["control"] = "Auto"
-    with pytest.raises(HomeAssistantError) as exc:
+    with pytest.raises(ServiceValidationError) as exc:
         await _select(hass, "select.hrv_station_speed", "3")
     assert exc.value.translation_key == "refused"
     assert exc.value.translation_placeholders["reason"] == (
@@ -70,7 +70,7 @@ async def test_rate_limited(
 ) -> None:
     """429 -> error, no retry (contract: toast only)."""
     paired_station.rate_limit_next_command = True
-    with pytest.raises(HomeAssistantError) as exc:
+    with pytest.raises(ServiceValidationError) as exc:
         await _select(hass, "select.hrv_station_speed", "3")
     assert exc.value.translation_key == "rate_limited"
     assert paired_station.commands == []
@@ -93,6 +93,8 @@ async def test_busy_twice_fails(
     with pytest.raises(HomeAssistantError) as exc:
         await _select(hass, "select.hrv_station_speed", "4")
     assert exc.value.translation_key == "busy"
+    # A station fault, not a user error: stays a logged HomeAssistantError.
+    assert not isinstance(exc.value, ServiceValidationError)
 
 
 async def test_command_401_starts_reauth(

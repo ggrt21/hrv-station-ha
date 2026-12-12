@@ -88,7 +88,7 @@ def _to_service_error(
             translation_placeholders={"reason": err.reason},
         )
     if isinstance(err, RateLimitedError):
-        return HomeAssistantError(
+        return ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="peak_rate_limited",
             translation_placeholders={"retry_after": str(err.retry_after or 12)},
