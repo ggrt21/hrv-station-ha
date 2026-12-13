@@ -61,10 +61,16 @@ class HrvStationEntity(CoordinatorEntity[HrvStationCoordinator]):
         return self.coordinator.data.state
 
     async def _async_send(self, cmd: str, value: Any) -> None:
-        """Send one command; refresh /state on success, raise a toast on error."""
+        """Send one command; refresh /state on success, raise a toast on error.
+
+        A refusal (409) also refreshes /state first, so last_command shows it
+        by the time the toast appears.
+        """
         try:
             await self.coordinator.api.command(cmd, value)
         except HrvStationError as err:
+            if isinstance(err, RefusedError):
+                await self.coordinator.async_refresh()
             raise to_ha_error(self.coordinator, err) from err
         await self.coordinator.async_refresh()
 

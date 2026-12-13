@@ -96,7 +96,9 @@
     "wrong_device": { "message": "Another device answers at {host}, not this station. Change the address with Reconfigure." },
     "entry_not_found": { "message": "No HRV Station with this config entry." },
     "entry_not_loaded": { "message": "The HRV Station is not loaded." },
-    "entry_required": { "message": "Several HRV Stations are set up: choose one with config_entry_id." }
+    "entry_required": { "message": "Several HRV Stations are set up: choose one with config_entry_id." },
+    "turned_on_speed": { "message": "HRV Station was Off - changing the speed turned it back on." },
+    "turned_on_duty": { "message": "HRV Station was Off - changing the duty turned it back on." }
   },
   "services": {
     "set_peak": {

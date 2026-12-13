@@ -36,7 +36,9 @@ If the station says it is already paired, press **Forget Home Assistant** on the
 | `sensor.hrv_station_firmware` | diagnostic | |
 | `sensor.hrv_station_last_command` | diagnostic | last command and its result |
 
-Select options come from the station, so new options need no integration update. When the station refuses a command (for example *Auto is selected (Manual required)*), Home Assistant shows the station's reason and the entity stays as it was. The station takes one command every 2 s.
+Select options come from the station, so new options need no integration update. When the station refuses a command (for example *Auto is selected (Manual required)*), Home Assistant shows the station's reason and the entity stays as it was; Last command shows the refusal at once. The station takes one command every 2 s.
+
+Changing the speed or duty while the unit is off turns it back on (same as on the station screen). Home Assistant then shows a notification saying so, in Home Assistant's language (Settings > System > General).
 
 Entities become unavailable after one failed poll and come back on the next good one. If the station is forgotten or paired elsewhere, Home Assistant asks you to re-pair; entities and automations are kept.
 

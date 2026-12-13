@@ -286,8 +286,8 @@ class FakeStation:
                     method, url, 400, {"reason": "off takes true or false"}
                 )
             if st["control"] == "Auto":
-                return self._resp(
-                    method, url, 409, {"reason": "Auto is selected (Manual required)"}
+                return self._refuse(
+                    method, url, cmd, value, "Auto is selected (Manual required)"
                 )
             changed = st["off"] != value
             st["off"] = value
@@ -297,11 +297,11 @@ class FakeStation:
                     method, url, 400, {"reason": f"unknown value for {cmd}"}
                 )
             if cmd in ("speed", "duty") and st["control"] == "Auto":
-                return self._resp(
-                    method, url, 409, {"reason": "Auto is selected (Manual required)"}
+                return self._refuse(
+                    method, url, cmd, value, "Auto is selected (Manual required)"
                 )
             if cmd == "speed" and st["boost"] != "Off":
-                return self._resp(method, url, 409, {"reason": "a Boost runs"})
+                return self._refuse(method, url, cmd, value, "a Boost runs")
             changed = st[cmd] != value
             st[cmd] = value
             if cmd in ("speed", "duty"):
@@ -311,6 +311,13 @@ class FakeStation:
         self.commands.append((cmd, value))
         st["last_command"] = f"{cmd} {value}: accepted"
         return self._resp(method, url, 200, {"result": "accepted", "changed": changed})
+
+    def _refuse(
+        self, method: str, url: URL, cmd: str, value: Any, reason: str
+    ) -> AiohttpClientMockResponse:
+        """409, recorded in last_command (firmware 4.6.2)."""
+        self.state["last_command"] = f"{cmd} {value}: refused: {reason}"
+        return self._resp(method, url, 409, {"reason": reason})
 
     # --- peaks ----------------------------------------------------------
 

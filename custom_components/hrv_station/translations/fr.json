@@ -96,7 +96,9 @@
     "wrong_device": { "message": "Un autre appareil répond à {host}, pas cette station. Changez l'adresse avec Reconfigurer." },
     "entry_not_found": { "message": "Aucune HRV Station avec cette entrée de configuration." },
     "entry_not_loaded": { "message": "La HRV Station n'est pas chargée." },
-    "entry_required": { "message": "Plusieurs HRV Stations sont configurées : choisissez-en une avec config_entry_id." }
+    "entry_required": { "message": "Plusieurs HRV Stations sont configurées : choisissez-en une avec config_entry_id." },
+    "turned_on_speed": { "message": "Le VRC était à l'arrêt - changer la vitesse l'a remis en marche." },
+    "turned_on_duty": { "message": "Le VRC était à l'arrêt - changer le mode l'a remis en marche." }
   },
   "services": {
     "set_peak": {

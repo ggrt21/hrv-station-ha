@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hrv_station.const import DOMAIN
+from homeassistant.components import persistent_notification
 from homeassistant.components.select import ATTR_OPTION, SERVICE_SELECT_OPTION
 from homeassistant.const import ATTR_ENTITY_ID, SERVICE_TURN_OFF, SERVICE_TURN_ON
 from homeassistant.core import HomeAssistant
@@ -152,3 +155,123 @@ async def test_unknown_option_value_hidden(
     await hass.config_entries.async_reload(setup_entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("select.hrv_station_speed").state == "unknown"
+
+
+async def test_refused_refreshes_last_command(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """409 -> /state read before the toast, so last_command shows the refusal."""
+    paired_station.state["control"] = "Auto"
+    with pytest.raises(ServiceValidationError):
+        await _select(hass, "select.hrv_station_speed", "3")
+    last = hass.states.get("sensor.hrv_station_last_command").state
+    assert last.startswith("speed 3: refused")
+
+
+async def _turn_unit_off(hass: HomeAssistant) -> None:
+    await hass.services.async_call(
+        "switch",
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: "switch.hrv_station_off"},
+        blocking=True,
+    )
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "option", "language", "message"),
+    [
+        (
+            "select.hrv_station_speed",
+            "3",
+            "en",
+            "HRV Station was Off - changing the speed turned it back on.",
+        ),
+        (
+            "select.hrv_station_duty",
+            "Duty 5",
+            "en",
+            "HRV Station was Off - changing the duty turned it back on.",
+        ),
+        (
+            "select.hrv_station_speed",
+            "3",
+            "fr",
+            "Le VRC était à l'arrêt - changer la vitesse l'a remis en marche.",
+        ),
+        (
+            "select.hrv_station_duty",
+            "Duty 5",
+            "fr",
+            "Le VRC était à l'arrêt - changer le mode l'a remis en marche.",
+        ),
+    ],
+)
+async def test_speed_or_duty_while_off_notifies(
+    hass: HomeAssistant,
+    setup_entry: MockConfigEntry,
+    paired_station: FakeStation,
+    entity_id: str,
+    option: str,
+    language: str,
+    message: str,
+) -> None:
+    """Speed/duty accepted while Off -> unit back on + persistent notification."""
+    hass.config.language = language
+    await _turn_unit_off(hass)
+    with patch("custom_components.hrv_station.select.async_create") as create:
+        await _select(hass, entity_id, option)
+    assert hass.states.get("switch.hrv_station_off").state == "off"
+    create.assert_called_once()
+    assert create.call_args.args[1] == message
+    assert create.call_args.kwargs["title"] == "HRV Station"
+    assert create.call_args.kwargs["notification_id"] == (
+        f"{DOMAIN}_{setup_entry.entry_id}_turned_on"
+    )
+
+
+async def test_notification_shows_in_ha(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """The real notification is created (no patch)."""
+    await _turn_unit_off(hass)
+    await _select(hass, "select.hrv_station_speed", "3")
+    notes = persistent_notification._async_get_or_create_notifications(hass)
+    assert f"{DOMAIN}_{setup_entry.entry_id}_turned_on" in notes
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "option"),
+    [
+        ("select.hrv_station_speed", "3"),  # unit on
+        ("select.hrv_station_boost", "15 min"),  # boost, unit off
+        ("select.hrv_station_control", "Auto"),  # control, unit off
+    ],
+)
+async def test_no_notification(
+    hass: HomeAssistant,
+    setup_entry: MockConfigEntry,
+    paired_station: FakeStation,
+    entity_id: str,
+    option: str,
+) -> None:
+    """Only speed/duty sent while Off notify."""
+    if entity_id != "select.hrv_station_speed":
+        await _turn_unit_off(hass)
+    with patch("custom_components.hrv_station.select.async_create") as create:
+        await _select(hass, entity_id, option)
+    create.assert_not_called()
+
+
+async def test_refused_while_off_no_notification(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """Refused speed while Off -> toast only, unit stays Off."""
+    await _turn_unit_off(hass)
+    paired_station.state["control"] = "Auto"
+    with (
+        patch("custom_components.hrv_station.select.async_create") as create,
+        pytest.raises(ServiceValidationError),
+    ):
+        await _select(hass, "select.hrv_station_speed", "3")
+    create.assert_not_called()
+    assert hass.states.get("switch.hrv_station_off").state == "on"
