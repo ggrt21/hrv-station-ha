@@ -164,8 +164,9 @@ async def test_refused_refreshes_last_command(
     paired_station.state["control"] = "Auto"
     with pytest.raises(ServiceValidationError):
         await _select(hass, "select.hrv_station_speed", "3")
-    last = hass.states.get("sensor.hrv_station_last_command").state
-    assert last.startswith("speed 3: refused")
+    assert hass.states.get("sensor.hrv_station_last_command").state == (
+        "speed 3: refused - Auto is selected (Manual required)"
+    )
 
 
 async def _turn_unit_off(hass: HomeAssistant) -> None:

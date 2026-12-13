@@ -316,7 +316,7 @@ class FakeStation:
         self, method: str, url: URL, cmd: str, value: Any, reason: str
     ) -> AiohttpClientMockResponse:
         """409, recorded in last_command (firmware 4.6.2)."""
-        self.state["last_command"] = f"{cmd} {value}: refused: {reason}"
+        self.state["last_command"] = f"{cmd} {value}: refused - {reason}"
         return self._resp(method, url, 409, {"reason": reason})
 
     # --- peaks ----------------------------------------------------------
