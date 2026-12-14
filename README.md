@@ -11,7 +11,7 @@ Custom integration for the **HRV Station** (ESP32-S3 touch station driving a Lif
 1. Home Assistant → **Settings → Marketplace** (HACS on older versions) → add this repository by link: `https://github.com/ggrt21/hrv-station-ha`, type *Integration*.
 2. Install **HRV Station**, then **restart Home Assistant** (Settings → System → Restart). The *Discovered* card only appears after a restart.
 3. **Settings → Devices & services**: a *Discovered* card shows **HRV Station 81b6c4**. Click **Add**, then type the code shown on the station screen (it expires after 2 minutes).
-   Not discovered, or you skipped the restart? **Add integration → HRV Station** and type the station's IP.
+   Not discovered, or you skipped the restart? **Add integration → HRV Station** and type the station's IP. This works even while a Discovered card for the station is open; the card closes once paired.
 
 If the station says it is already paired, press **Forget Home Assistant** on the station (Settings › Connection › Home Assistant) and start again.
 
@@ -29,7 +29,7 @@ If the station says it is already paired, press **Forget Home Assistant** on the
 | `sensor.hrv_station_outdoor_temperature` | °C | unknown when the station has no valid reading |
 | `sensor.hrv_station_hrv_state` | text | e.g. `Recirculate`, `speed 2` |
 | `sensor.hrv_station_hrv_reason` | text | why the unit runs this way |
-| `sensor.hrv_station_running` | enum | `off`, `stopped`, `exchange`, `recirc`, `max` — use this in templates |
+| `sensor.hrv_station_running` | enum | `off`, `stopped`, `exchange`, `recirc`, `max`, `defrost` (fw 4.6.3+) — use this in templates. A value newer than the integration shows as `unknown` (one warning in the log) |
 | `sensor.hrv_station_peak` | text | `none`, `upcoming`, `eco`, `event`; attribute `events` = peak events stored on the station |
 | `sensor.hrv_station_schedule` | text | `off`, `on`, `running`, `overridden` |
 | `sensor.hrv_station_boost_left` | min | |

@@ -28,4 +28,6 @@ ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"
 ATTR_START: Final = "start"
 ATTR_END: Final = "end"
 
-RUNNING_OPTIONS: Final = ["off", "stopped", "exchange", "recirc", "max"]
+# fw 4.6.3+ adds "defrost". A value this version does not know shows as
+# unknown (logged once), never as an error.
+RUNNING_OPTIONS: Final = ["off", "stopped", "exchange", "recirc", "max", "defrost"]

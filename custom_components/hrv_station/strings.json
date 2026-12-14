@@ -77,7 +77,8 @@
           "stopped": "Stopped",
           "exchange": "Exchange",
           "recirc": "Recirculate",
-          "max": "Max"
+          "max": "Max",
+          "defrost": "Defrost"
         }
       },
       "firmware": { "name": "Firmware" },

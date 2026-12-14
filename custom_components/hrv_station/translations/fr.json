@@ -77,7 +77,8 @@
           "stopped": "Arrêté",
           "exchange": "Échange",
           "recirc": "Recirculation",
-          "max": "Max"
+          "max": "Max",
+          "defrost": "Dégivrage"
         }
       },
       "firmware": { "name": "Micrologiciel" },

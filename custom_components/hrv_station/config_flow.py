@@ -115,7 +115,12 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
                 if not self._device_id:
                     errors["base"] = "cannot_connect"
                 else:
-                    await self.async_set_unique_id(self._device_id)
+                    # The user typed the IP on purpose: go on even when a
+                    # Discovered card for the same station is open. HA aborts
+                    # that card when this flow creates the entry.
+                    await self.async_set_unique_id(
+                        self._device_id, raise_on_progress=False
+                    )
                     self._abort_if_unique_id_configured(updates={CONF_HOST: self._host})
                     error = await self._async_start_pairing()
                     if error is None:

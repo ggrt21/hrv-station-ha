@@ -234,3 +234,27 @@ async def test_reconfigure_ok(
     )
     assert result["reason"] == "reconfigure_successful"
     assert setup_entry.data[CONF_HOST] == "192.168.1.61"
+
+
+async def test_manual_host_while_discovered(
+    hass: HomeAssistant, station: FakeStation
+) -> None:
+    """Discovered card open -> IP form still pairs, and the card goes away."""
+    discovered = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_ZEROCONF}, data=_discovery()
+    )
+    assert discovered["step_id"] == "zeroconf_confirm"
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: HOST}
+    )
+    assert result["step_id"] == "pair"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"code": CODE}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert hass.config_entries.flow.async_progress_by_handler(DOMAIN) == []
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1

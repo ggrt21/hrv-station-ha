@@ -276,3 +276,41 @@ async def test_refused_while_off_no_notification(
         await _select(hass, "select.hrv_station_speed", "3")
     create.assert_not_called()
     assert hass.states.get("switch.hrv_station_off").state == "on"
+
+
+async def test_running_defrost(
+    hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
+) -> None:
+    """fw 4.6.3 running=defrost -> a real state, listed in the options."""
+    paired_station.state["running"] = "defrost"
+    paired_station.state["hrv_state"] = "Defrost"
+    paired_station.state["reason"] = "Defrost"
+    await setup_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.hrv_station_running")
+    assert state.state == "defrost"
+    assert "defrost" in state.attributes["options"]
+    assert hass.states.get("sensor.hrv_station_hrv_reason").state == "Defrost"
+
+
+async def test_running_unknown_value(
+    hass: HomeAssistant,
+    setup_entry: MockConfigEntry,
+    paired_station: FakeStation,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A running value from a newer firmware -> unknown, logged once, nothing breaks."""
+    coordinator = setup_entry.runtime_data
+    paired_station.state["running"] = "thaw"
+    for _ in range(3):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert hass.states.get("sensor.hrv_station_running").state == "unknown"
+    assert hass.states.get("select.hrv_station_speed").state == "2"
+    logged = [r for r in caplog.records if "'thaw'" in r.getMessage()]
+    assert len(logged) == 1
+    assert logged[0].levelname == "WARNING"
+    paired_station.state["running"] = "exchange"
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.hrv_station_running").state == "exchange"

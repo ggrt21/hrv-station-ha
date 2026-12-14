@@ -15,7 +15,10 @@
       "peak": { "default": "mdi:transmission-tower" },
       "schedule": { "default": "mdi:calendar-clock" },
       "boost_left": { "default": "mdi:timer-outline" },
-      "running": { "default": "mdi:fan" },
+      "running": {
+        "default": "mdi:fan",
+        "state": { "defrost": "mdi:snowflake-melt" }
+      },
       "firmware": { "default": "mdi:chip" },
       "last_command": { "default": "mdi:console-line" }
     }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+import logging
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -25,6 +26,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import RUNNING_OPTIONS
 from .coordinator import HrvStationConfigEntry, HrvStationCoordinator
 from .entity import HrvStationEntity
+
+_LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 0
 
@@ -120,6 +123,7 @@ class HrvStationSensor(HrvStationEntity, SensorEntity):
             coordinator, SENSOR_DOMAIN, description.key, description.object_id
         )
         self.entity_description = description
+        self._unknown_logged: set[str] = set()
 
     @property
     def native_value(self) -> Any:
@@ -129,7 +133,19 @@ class HrvStationSensor(HrvStationEntity, SensorEntity):
             return None
         if self.entity_description.device_class == SensorDeviceClass.ENUM:
             value = str(value)
-            return value if value in (self.entity_description.options or []) else None
+            if value in (self.entity_description.options or []):
+                return value
+            # Newer firmware value: show unknown, never raise. Log it once.
+            if value not in self._unknown_logged:
+                self._unknown_logged.add(value)
+                _LOGGER.warning(
+                    "%s: station sent %s=%r, not known to this version; "
+                    "shown as unknown (update the integration)",
+                    self.entity_id,
+                    self.entity_description.field,
+                    value,
+                )
+            return None
         return value
 
     @property
