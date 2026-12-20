@@ -24,6 +24,7 @@ from .const import (
     ATTR_END,
     ATTR_START,
     DOMAIN,
+    KIND_HRV,
     SERVICE_CANCEL_PEAK,
     SERVICE_SET_PEAK,
 )
@@ -52,6 +53,11 @@ def _aware(value: datetime) -> datetime:
     return value
 
 
+def _is_hrv(entry: HrvStationConfigEntry) -> bool:
+    """Peak events exist on the HRV Station only, not on an energy monitor."""
+    return entry.runtime_data.kind == KIND_HRV
+
+
 def _get_entry(hass: HomeAssistant, call: ServiceCall) -> HrvStationConfigEntry:
     entry_id = call.data.get(ATTR_CONFIG_ENTRY_ID)
     if entry_id:
@@ -64,8 +70,14 @@ def _get_entry(hass: HomeAssistant, call: ServiceCall) -> HrvStationConfigEntry:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="entry_not_loaded"
             )
+        if not _is_hrv(entry):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="entry_not_hrv"
+            )
         return entry
-    loaded = hass.config_entries.async_loaded_entries(DOMAIN)
+    # An energy monitor next to the station must not make config_entry_id
+    # required: only HRV Stations count.
+    loaded = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if _is_hrv(e)]
     if not loaded:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="entry_not_loaded"

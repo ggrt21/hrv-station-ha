@@ -22,6 +22,22 @@ BUSY_RETRY_DELAY: Final = 1.0  # seconds, one retry after a 503
 
 DEVICE_NAME: Final = "HRV Station"
 
+# Device kind, from /info and the mDNS TXT record "kind". A device that does
+# not send it is the HRV Station (fw 4.x).
+CONF_KIND: Final = "kind"
+KIND_HRV: Final = "hrv"
+KIND_ENERGY: Final = "energy"
+KINDS: Final = (KIND_HRV, KIND_ENERGY)
+DEVICE_NAMES: Final = {KIND_HRV: DEVICE_NAME, KIND_ENERGY: "Energy Monitor"}
+# Entity ids are pinned as <platform>.<prefix>_<object_id>.
+ENTITY_ID_PREFIX: Final = {KIND_HRV: "hrv_station", KIND_ENERGY: "energy_monitor"}
+
+
+def kind_of(value: object) -> str:
+    """Kind sent by a device; missing or empty = the HRV Station."""
+    return str(value) if value else KIND_HRV
+
+
 SERVICE_SET_PEAK: Final = "set_peak"
 SERVICE_CANCEL_PEAK: Final = "cancel_peak"
 ATTR_CONFIG_ENTRY_ID: Final = "config_entry_id"

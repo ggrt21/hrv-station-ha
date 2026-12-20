@@ -71,6 +71,8 @@ class FakeStation:
         self.host = host
         self.device_id = DEVICE_ID
         self.api = 1
+        self.kind: str | None = None  # the HRV Station sends no kind
+        self.model = "elecrow-s3"
         self.online = True
         self.token: str | None = None
         self.code_on_screen = False
@@ -144,18 +146,16 @@ class FakeStation:
         path = url.path.removeprefix("/api/v1")
         method = method.upper()
         if path == "/info":
-            return self._resp(
-                method,
-                url,
-                200,
-                {
-                    "id": self.device_id,
-                    "api": self.api,
-                    "fw": self.state["fw"],
-                    "model": "elecrow-s3",
-                    "paired": self.token is not None,
-                },
-            )
+            info = {
+                "id": self.device_id,
+                "api": self.api,
+                "fw": self.state["fw"],
+                "model": self.model,
+                "paired": self.token is not None,
+            }
+            if self.kind is not None:
+                info["kind"] = self.kind
+            return self._resp(method, url, 200, info)
         if path == "/pair/start":
             return self._pair_start(method, url)
         if path == "/pair/finish":
@@ -373,4 +373,61 @@ class FakeStation:
             url,
             200,
             {"result": "accepted", "changed": len(self.peaks) != before},
+        )
+
+
+# --- energy monitor (kind "energy", spec claude/17-energy-node-api-v1.md) ---
+
+ENERGY_HOST = "192.168.1.240"
+ENERGY_ID = "a1b2c3"
+
+
+def energy_state() -> dict[str, Any]:
+    """A /state snapshot of the energy monitor, as in the spec."""
+    return {
+        "pzem_ok": True,
+        "voltage": 241.3,
+        "current": 12.456,
+        "power": 2987.4,
+        "energy_wh": 1234567,
+        "frequency": 60.0,
+        "pf": 0.99,
+        "rssi": -61,
+        "fw": "1.0.0",
+    }
+
+
+class FakeEnergyNode(FakeStation):
+    """The energy monitor: same pairing and auth, its own /info and /state.
+
+    It has no /command and no /peaks: those answer 404.
+    """
+
+    def __init__(self, mocker: AiohttpClientMocker, host: str = ENERGY_HOST) -> None:
+        super().__init__(mocker, host)
+        self.device_id = ENERGY_ID
+        self.kind = "energy"
+        self.model = "esp32-pzem004t"
+        self.state = energy_state()
+        self.paths: list[str] = []
+
+    async def _handle(
+        self, method: str, url: URL, data: Any
+    ) -> AiohttpClientMockResponse:
+        path = url.path.removeprefix("/api/v1")
+        self.paths.append(path)
+        if path in ("/command", "/peaks") or path.startswith("/peaks/"):
+            return self._resp(method, url, 404, {"reason": "not found"})
+        return await super()._handle(method, url, data)
+
+    def meter_lost(self) -> None:
+        """PZEM stopped answering: pzem_ok false, values null."""
+        self.state.update(
+            pzem_ok=False,
+            voltage=None,
+            current=None,
+            power=None,
+            energy_wh=None,
+            frequency=None,
+            pf=None,
         )

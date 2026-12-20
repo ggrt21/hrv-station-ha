@@ -7,7 +7,7 @@ from ipaddress import ip_address
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.hrv_station.const import CONF_TOKEN, DOMAIN
+from custom_components.hrv_station.const import CONF_KIND, CONF_TOKEN, DOMAIN
 from homeassistant.config_entries import SOURCE_USER, SOURCE_ZEROCONF
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
@@ -55,7 +55,7 @@ async def test_zeroconf_pair_success(hass: HomeAssistant, station: FakeStation) 
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "HRV Station"
-    assert result["data"] == {CONF_HOST: HOST, CONF_TOKEN: TOKEN}
+    assert result["data"] == {CONF_HOST: HOST, CONF_TOKEN: TOKEN, CONF_KIND: "hrv"}
     assert result["result"].unique_id == DEVICE_ID
     await hass.async_block_till_done()
     assert hass.states.get("select.hrv_station_speed").state == "2"

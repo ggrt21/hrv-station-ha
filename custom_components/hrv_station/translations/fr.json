@@ -38,6 +38,7 @@
     "abort": {
       "already_configured": "Cette station est déjà configurée. Son adresse a été mise à jour.",
       "unsupported_api": "Le micrologiciel de cette station utilise l'API {api}; cette intégration prend en charge l'API 1. Mettez à jour l'intégration ou le micrologiciel.",
+      "unsupported_kind": "Cet appareil est de type « {kind} »; cette version de l'intégration ne le connaît pas. Mettez à jour l'intégration.",
       "not_ipv4": "La station n'a annoncé qu'une adresse IPv6.",
       "invalid_discovery": "L'annonce de la station n'a pas d'identifiant.",
       "wrong_device": "Un autre appareil répond à cette adresse, pas cette station.",
@@ -82,7 +83,14 @@
         }
       },
       "firmware": { "name": "Micrologiciel" },
-      "last_command": { "name": "Dernière commande" }
+      "last_command": { "name": "Dernière commande" },
+      "voltage": { "name": "Tension" },
+      "current": { "name": "Courant" },
+      "power": { "name": "Puissance" },
+      "energy": { "name": "Énergie" },
+      "frequency": { "name": "Fréquence" },
+      "power_factor": { "name": "Facteur de puissance" },
+      "rssi": { "name": "Signal Wi-Fi" }
     }
   },
   "exceptions": {
@@ -98,6 +106,7 @@
     "entry_not_found": { "message": "Aucune HRV Station avec cette entrée de configuration." },
     "entry_not_loaded": { "message": "La HRV Station n'est pas chargée." },
     "entry_required": { "message": "Plusieurs HRV Stations sont configurées : choisissez-en une avec config_entry_id." },
+    "entry_not_hrv": { "message": "Cette entrée n'est pas une HRV Station (les pointes n'existent que sur la HRV Station)." },
     "turned_on_speed": { "message": "Le VRC était à l'arrêt - changer la vitesse l'a remis en marche." },
     "turned_on_duty": { "message": "Le VRC était à l'arrêt - changer le mode l'a remis en marche." }
   },

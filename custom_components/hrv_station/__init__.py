@@ -9,11 +9,14 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .api import HrvStationApi
-from .const import CONF_TOKEN, DOMAIN
+from .const import CONF_TOKEN, DOMAIN, KIND_ENERGY, KIND_HRV
 from .coordinator import HrvStationConfigEntry, HrvStationCoordinator
 from .services import async_setup_services
 
-PLATFORMS: list[Platform] = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS_BY_KIND: dict[str, list[Platform]] = {
+    KIND_HRV: [Platform.SELECT, Platform.SENSOR, Platform.SWITCH],
+    KIND_ENERGY: [Platform.SENSOR],
+}
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -25,7 +28,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HrvStationConfigEntry) -> bool:
-    """Set up one station."""
+    """Set up one device (HRV Station or energy monitor)."""
     api = HrvStationApi(
         async_get_clientsession(hass), entry.data[CONF_HOST], entry.data[CONF_TOKEN]
     )
@@ -49,10 +52,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: HrvStationConfigEntry) -
 
     entry.async_on_unload(coordinator.async_add_listener(_update_firmware))
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(
+        entry, PLATFORMS_BY_KIND[coordinator.kind]
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HrvStationConfigEntry) -> bool:
-    """Unload one station."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload one device."""
+    return await hass.config_entries.async_unload_platforms(
+        entry, PLATFORMS_BY_KIND[entry.runtime_data.kind]
+    )

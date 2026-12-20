@@ -26,7 +26,16 @@ from .api import (
     RateLimitedError,
     RefusedError,
 )
-from .const import API_VERSION, CONF_TOKEN, DEVICE_NAME, DOMAIN
+from .const import (
+    API_VERSION,
+    CONF_KIND,
+    CONF_TOKEN,
+    DEVICE_NAMES,
+    DOMAIN,
+    KIND_HRV,
+    KINDS,
+    kind_of,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,7 +51,18 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._host: str | None = None
         self._device_id: str | None = None
+        self._kind: str = KIND_HRV
         self._placeholders: dict[str, str] = {"reason": "", "retry_after": ""}
+
+    @property
+    def _name(self) -> str:
+        """Device name shown in the flow, e.g. "Energy Monitor a1b2c3"."""
+        return f"{DEVICE_NAMES[self._kind]} {self._device_id}"
+
+    def _unsupported_kind(self, kind: str) -> ConfigFlowResult:
+        return self.async_abort(
+            reason="unsupported_kind", description_placeholders={"kind": kind}
+        )
 
     def _api(self) -> HrvStationApi:
         assert self._host is not None
@@ -53,7 +73,7 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_zeroconf(
         self, discovery_info: ZeroconfServiceInfo
     ) -> ConfigFlowResult:
-        """Station announced _hrvstation._tcp."""
+        """Station (or another kind of device) announced _hrvstation._tcp."""
         if discovery_info.ip_address.version != 4:
             return self.async_abort(reason="not_ipv4")
         props = discovery_info.properties
@@ -65,11 +85,15 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="unsupported_api",
                 description_placeholders={"api": str(props.get("api"))},
             )
+        kind = kind_of(props.get(CONF_KIND))
+        if kind not in KINDS:
+            return self._unsupported_kind(kind)
         self._host = str(discovery_info.ip_address)
         self._device_id = device_id
+        self._kind = kind
         await self.async_set_unique_id(device_id)
         self._abort_if_unique_id_configured(updates={CONF_HOST: self._host})
-        self.context["title_placeholders"] = {"name": f"{DEVICE_NAME} {device_id}"}
+        self.context["title_placeholders"] = {"name": self._name}
         return await self.async_step_zeroconf_confirm()
 
     async def async_step_zeroconf_confirm(
@@ -86,7 +110,7 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="zeroconf_confirm",
             errors=errors,
             description_placeholders={
-                "name": f"{DEVICE_NAME} {self._device_id}",
+                "name": self._name,
                 "host": str(self._host),
                 **self._placeholders,
             },
@@ -111,6 +135,10 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
                         reason="unsupported_api",
                         description_placeholders={"api": str(info.get("api"))},
                     )
+                kind = kind_of(info.get(CONF_KIND))
+                if kind not in KINDS:
+                    return self._unsupported_kind(kind)
+                self._kind = kind
                 self._device_id = str(info.get("id") or "")
                 if not self._device_id:
                     errors["base"] = "cannot_connect"
@@ -194,8 +222,8 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
                 data_updates={CONF_HOST: self._host, CONF_TOKEN: token},
             )
         return self.async_create_entry(
-            title=DEVICE_NAME,
-            data={CONF_HOST: self._host, CONF_TOKEN: token},
+            title=DEVICE_NAMES[self._kind],
+            data={CONF_HOST: self._host, CONF_TOKEN: token, CONF_KIND: self._kind},
         )
 
     # --- reauth (401) ---------------------------------------------------
@@ -206,6 +234,7 @@ class HrvStationConfigFlow(ConfigFlow, domain=DOMAIN):
         """The station answered 401: pair again, keep the entities."""
         self._host = entry_data[CONF_HOST]
         self._device_id = self._get_reauth_entry().unique_id
+        self._kind = kind_of(entry_data.get(CONF_KIND))
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(

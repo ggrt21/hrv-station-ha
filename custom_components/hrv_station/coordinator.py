@@ -12,7 +12,14 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import AuthError, HrvStationApi, HrvStationError
-from .const import DOMAIN, PEAKS_EVERY_N_POLLS, SCAN_INTERVAL
+from .const import (
+    CONF_KIND,
+    DOMAIN,
+    KIND_HRV,
+    PEAKS_EVERY_N_POLLS,
+    SCAN_INTERVAL,
+    kind_of,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,7 +36,7 @@ class HrvStationData:
 
 
 class HrvStationCoordinator(DataUpdateCoordinator[HrvStationData]):
-    """Poll /state every 10 s, /peaks every 60 s."""
+    """Poll /state every 10 s; /peaks every 60 s on the HRV Station only."""
 
     config_entry: HrvStationConfigEntry
 
@@ -44,6 +51,8 @@ class HrvStationCoordinator(DataUpdateCoordinator[HrvStationData]):
             update_interval=SCAN_INTERVAL,
         )
         self.api = api
+        # Entries made before 1.3.0 have no kind: they are HRV Stations.
+        self.kind = kind_of(entry.data.get(CONF_KIND))
         self.info: dict[str, Any] = {}
         self._polls = 0
         self._peaks_due = True
@@ -57,7 +66,10 @@ class HrvStationCoordinator(DataUpdateCoordinator[HrvStationData]):
                 translation_domain=DOMAIN,
                 translation_key="cannot_connect",
             ) from err
-        if str(info.get("id", "")) != self.config_entry.unique_id:
+        if (
+            str(info.get("id", "")) != self.config_entry.unique_id
+            or kind_of(info.get(CONF_KIND)) != self.kind
+        ):
             raise ConfigEntryError(
                 translation_domain=DOMAIN,
                 translation_key="wrong_device",
@@ -84,6 +96,9 @@ class HrvStationCoordinator(DataUpdateCoordinator[HrvStationData]):
             ) from err
 
         peaks = self.data.peaks if self.data else None
+        if self.kind != KIND_HRV:
+            # Only the HRV Station has /peaks.
+            return HrvStationData(state=state, peaks=None, info=self.info)
         self._polls += 1
         if self._peaks_due or self._polls % PEAKS_EVERY_N_POLLS == 0:
             try:

@@ -1,4 +1,4 @@
-"""Sensors: climate, HRV state, peak, schedule, diagnostics."""
+"""Sensors: HRV Station (climate, state, peak, schedule) and energy monitor."""
 
 from __future__ import annotations
 
@@ -16,14 +16,20 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     PERCENTAGE,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
+    UnitOfElectricCurrent,
+    UnitOfElectricPotential,
+    UnitOfEnergy,
+    UnitOfFrequency,
+    UnitOfPower,
     UnitOfTemperature,
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import RUNNING_OPTIONS
+from .const import KIND_ENERGY, RUNNING_OPTIONS
 from .coordinator import HrvStationConfigEntry, HrvStationCoordinator
 from .entity import HrvStationEntity
 
@@ -38,6 +44,8 @@ class HrvSensorDescription(SensorEntityDescription):
 
     field: str
     object_id: str
+    # Energy monitor: unavailable while the device reports pzem_ok false.
+    needs_meter: bool = False
 
 
 SENSORS: tuple[HrvSensorDescription, ...] = (
@@ -101,6 +109,85 @@ SENSORS: tuple[HrvSensorDescription, ...] = (
 )
 
 
+ENERGY_SENSORS: tuple[HrvSensorDescription, ...] = (
+    HrvSensorDescription(
+        key="voltage",
+        object_id="voltage",
+        field="voltage",
+        needs_meter=True,
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    HrvSensorDescription(
+        key="current",
+        object_id="current",
+        field="current",
+        needs_meter=True,
+        device_class=SensorDeviceClass.CURRENT,
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+    ),
+    HrvSensorDescription(
+        key="power",
+        object_id="power",
+        field="power",
+        needs_meter=True,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    ),
+    HrvSensorDescription(
+        key="energy",
+        object_id="energy",
+        field="energy_wh",
+        needs_meter=True,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+    ),
+    HrvSensorDescription(
+        key="frequency",
+        object_id="frequency",
+        field="frequency",
+        needs_meter=True,
+        device_class=SensorDeviceClass.FREQUENCY,
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    HrvSensorDescription(
+        key="power_factor",
+        object_id="power_factor",
+        field="pf",
+        needs_meter=True,
+        device_class=SensorDeviceClass.POWER_FACTOR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+    ),
+    HrvSensorDescription(
+        key="rssi",
+        object_id="wifi_signal",
+        field="rssi",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    HrvSensorDescription(
+        key="firmware",
+        object_id="firmware",
+        field="fw",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: HrvStationConfigEntry,
@@ -108,7 +195,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    async_add_entities(HrvStationSensor(coordinator, desc) for desc in SENSORS)
+    descriptions = ENERGY_SENSORS if coordinator.kind == KIND_ENERGY else SENSORS
+    async_add_entities(HrvStationSensor(coordinator, desc) for desc in descriptions)
 
 
 class HrvStationSensor(HrvStationEntity, SensorEntity):
@@ -124,6 +212,15 @@ class HrvStationSensor(HrvStationEntity, SensorEntity):
         )
         self.entity_description = description
         self._unknown_logged: set[str] = set()
+
+    @property
+    def available(self) -> bool:
+        """Energy values are unavailable while the meter does not answer."""
+        if not super().available:
+            return False
+        if self.entity_description.needs_meter:
+            return self._state.get("pzem_ok") is True
+        return True
 
     @property
     def native_value(self) -> Any:

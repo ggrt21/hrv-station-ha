@@ -17,7 +17,7 @@ from .api import (
     RateLimitedError,
     RefusedError,
 )
-from .const import DEVICE_NAME, DOMAIN
+from .const import DEVICE_NAMES, DOMAIN, ENTITY_ID_PREFIX
 from .coordinator import HrvStationCoordinator
 
 # Refusals by the station's rules and the 2 s command limit.
@@ -25,12 +25,14 @@ _USER_ERRORS = frozenset({"refused", "rate_limited"})
 
 
 class HrvStationEntity(CoordinatorEntity[HrvStationCoordinator]):
-    """One value of the station.
+    """One value of a device (HRV Station or energy monitor).
 
     ``object_id`` pins the entity id at first registration
     (e.g. select.hrv_station_speed), so dashboards, helpers and automations
     written for the MQTT version keep working, whatever HA's language or the
-    device's name. A user rename in the registry still wins afterwards.
+    device's name. The energy monitor's ids are sensor.energy_monitor_<key>
+    (HA adds _2 for a second monitor). A user rename in the registry still
+    wins afterwards.
     """
 
     _attr_has_entity_name = True
@@ -46,11 +48,12 @@ class HrvStationEntity(CoordinatorEntity[HrvStationCoordinator]):
         device_id = coordinator.config_entry.unique_id
         self._attr_translation_key = key
         self._attr_unique_id = f"{device_id}_{key}"
-        self.entity_id = f"{platform}.hrv_station_{object_id}"
+        kind = coordinator.kind
+        self.entity_id = f"{platform}.{ENTITY_ID_PREFIX[kind]}_{object_id}"
         info = coordinator.info
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, str(device_id))},
-            name=DEVICE_NAME,
+            name=DEVICE_NAMES[kind],
             model=info.get("model"),
             sw_version=coordinator.data.state.get("fw") or info.get("fw"),
             serial_number=str(device_id),

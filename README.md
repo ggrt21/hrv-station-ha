@@ -55,6 +55,25 @@ data:
 
 Times need an offset or are taken as Home Assistant's local time. The station refuses (with its reason): Accept peak events off, clock not set, end not after start, longer than 12 h, already over, more than 7 days ahead, peak list full (4 events). Peak writes are limited to 5 in a row, then one every 12 s.
 
+## Energy monitor (1.3.0+)
+
+The same integration also handles the **Energy Monitor**: an ESP32 + PZEM-004T on one breaker, with a small LCD. It announces the same mDNS service with TXT `kind=energy` and pairs the same way (code on its LCD). Install 1.3.0 or later **before** putting a monitor on the network: older versions don't know `kind` and would offer it as an HRV Station.
+
+| Entity | Unit | Notes |
+|---|---|---|
+| `sensor.energy_monitor_voltage` | V | |
+| `sensor.energy_monitor_current` | A | |
+| `sensor.energy_monitor_power` | W | |
+| `sensor.energy_monitor_energy` | kWh | `total_increasing`: pick it in Settings → Dashboards → Energy |
+| `sensor.energy_monitor_frequency` | Hz | |
+| `sensor.energy_monitor_power_factor` | — | 0–1 |
+| `sensor.energy_monitor_wifi_signal` | dBm | diagnostic |
+| `sensor.energy_monitor_firmware` | | diagnostic |
+
+The six measurements are unavailable while the monitor reports its meter as not answering (`pzem_ok` false). A second monitor gets `_2` ids. The monitor has no commands and no peak events: `set_peak` / `cancel_peak` only look at HRV Stations, so adding a monitor does not make `config_entry_id` required. A device with a kind this version does not know is refused ("update the integration").
+
+Device API: `GET /api/v1/info` (with `"kind":"energy"`), pairing as the station, `GET /api/v1/state` → `pzem_ok`, `voltage`, `current`, `power`, `energy_wh`, `frequency`, `pf`, `rssi`, `fw`.
+
 ## Coming from the MQTT version
 
 1. On the station, set *Home Assistant link* to **Direct**. It removes its MQTT discovery entries.

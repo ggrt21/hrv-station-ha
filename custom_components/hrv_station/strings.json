@@ -38,6 +38,7 @@
     "abort": {
       "already_configured": "This station is already configured. Its address was updated.",
       "unsupported_api": "This station's firmware uses API {api}; this integration supports API 1. Update the integration or the firmware.",
+      "unsupported_kind": "This device is a \"{kind}\"; this version of the integration does not know it. Update the integration.",
       "not_ipv4": "The station announced an IPv6 address only.",
       "invalid_discovery": "The station's announcement has no id.",
       "wrong_device": "Another device answers at this address, not this station.",
@@ -82,7 +83,14 @@
         }
       },
       "firmware": { "name": "Firmware" },
-      "last_command": { "name": "Last command" }
+      "last_command": { "name": "Last command" },
+      "voltage": { "name": "Voltage" },
+      "current": { "name": "Current" },
+      "power": { "name": "Power" },
+      "energy": { "name": "Energy" },
+      "frequency": { "name": "Frequency" },
+      "power_factor": { "name": "Power factor" },
+      "rssi": { "name": "Wi-Fi signal" }
     }
   },
   "exceptions": {
@@ -98,6 +106,7 @@
     "entry_not_found": { "message": "No HRV Station with this config entry." },
     "entry_not_loaded": { "message": "The HRV Station is not loaded." },
     "entry_required": { "message": "Several HRV Stations are set up: choose one with config_entry_id." },
+    "entry_not_hrv": { "message": "This config entry is not an HRV Station (peak events exist on the HRV Station only)." },
     "turned_on_speed": { "message": "HRV Station was Off - changing the speed turned it back on." },
     "turned_on_duty": { "message": "HRV Station was Off - changing the duty turned it back on." }
   },
