@@ -1,6 +1,6 @@
 {
   "domain": "hrv_station",
-  "name": "HRV Station",
+  "name": "TYKUN Devices",
   "codeowners": ["@ggrt21"],
   "config_flow": true,
   "documentation": "https://github.com/ggrt21/hrv-station-ha",

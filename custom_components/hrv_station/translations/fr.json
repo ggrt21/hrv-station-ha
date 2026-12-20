@@ -3,10 +3,10 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Ajouter une HRV Station",
-        "description": "Entrez l'adresse IP ou le nom d'hôte de la station. À utiliser quand la station n'est pas trouvée automatiquement.",
+        "title": "Ajouter un appareil TYKUN",
+        "description": "Entrez l'adresse IP ou le nom d'hôte de l'appareil (HRV Station ou Energy Monitor). À utiliser quand l'appareil n'est pas trouvé automatiquement.",
         "data": { "host": "Hôte" },
-        "data_description": { "host": "Adresse IP ou nom d'hôte de la station, par exemple 192.168.1.234." }
+        "data_description": { "host": "Adresse IP ou nom d'hôte de l'appareil, par exemple 192.168.1.234." }
       },
       "zeroconf_confirm": {
         "title": "Jumeler {name}",

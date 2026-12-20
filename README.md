@@ -1,6 +1,6 @@
-# HRV Station for Home Assistant
+# TYKUN Devices for Home Assistant
 
-Custom integration for the **HRV Station** (ESP32-S3 touch station driving a Lifebreath HRV). Home Assistant finds the station on the LAN, you type the 6-digit code shown on its screen, and the entities appear. No MQTT broker, certificate, HA user or ACL.
+Custom integration (domain `hrv_station`) for TYKUN devices: the **HRV Station** (ESP32-S3 touch station driving a Lifebreath HRV) and, from 1.3.0, the **Energy Monitor** (see below). Shown as *TYKUN Devices* in Home Assistant from 1.3.0; it was named *HRV Station* before, same integration, nothing to redo. Home Assistant finds the station on the LAN, you type the 6-digit code shown on its screen, and the entities appear. No MQTT broker, certificate, HA user or ACL.
 
 - Discovery by mDNS (`_hrvstation._tcp`), or add by IP when mDNS is blocked.
 - Local polling every 10 s over the station's HTTP API v1. LAN only.
@@ -9,9 +9,9 @@ Custom integration for the **HRV Station** (ESP32-S3 touch station driving a Lif
 ## Install
 
 1. Home Assistant → **Settings → Marketplace** (HACS on older versions) → add this repository by link: `https://github.com/ggrt21/hrv-station-ha`, type *Integration*.
-2. Install **HRV Station**, then **restart Home Assistant** (Settings → System → Restart). The *Discovered* card only appears after a restart.
+2. Install **TYKUN Devices** (*HRV Station* before 1.3.0), then **restart Home Assistant** (Settings → System → Restart). The *Discovered* card only appears after a restart.
 3. **Settings → Devices & services**: a *Discovered* card shows **HRV Station 81b6c4**. Click **Add**, then type the code shown on the station screen (it expires after 2 minutes).
-   Not discovered, or you skipped the restart? **Add integration → HRV Station** and type the station's IP. This works even while a Discovered card for the station is open; the card closes once paired.
+   Not discovered, or you skipped the restart? **Add integration → TYKUN Devices** and type the station's IP. This works even while a Discovered card for the station is open; the card closes once paired.
 
 If the station says it is already paired, press **Forget Home Assistant** on the station (Settings › Connection › Home Assistant) and start again.
 

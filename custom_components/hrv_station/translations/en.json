@@ -3,10 +3,10 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Add an HRV Station",
-        "description": "Enter the station's IP address or host name. Use this when the station is not found automatically.",
+        "title": "Add a TYKUN device",
+        "description": "Enter the IP address or host name of the device (HRV Station or Energy Monitor). Use this when the device is not found automatically.",
         "data": { "host": "Host" },
-        "data_description": { "host": "IP address or host name of the station, for example 192.168.1.234." }
+        "data_description": { "host": "IP address or host name of the device, for example 192.168.1.234." }
       },
       "zeroconf_confirm": {
         "title": "Pair {name}",
