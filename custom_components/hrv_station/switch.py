@@ -31,9 +31,16 @@ class HrvStationOffSwitch(HrvStationEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
-        """True when the unit is off."""
+        """True when the unit is off.
+
+        The station's ``off`` is the stored Manual Off: it stays true when Auto
+        is picked afterwards, while Auto runs the unit. So it only counts
+        outside Auto.
+        """
         value = self._state.get("off")
-        return None if value is None else bool(value)
+        if value is None:
+            return None
+        return bool(value) and self._state.get("control") != "Auto"
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Stop the unit."""

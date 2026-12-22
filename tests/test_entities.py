@@ -133,6 +133,31 @@ async def test_off_switch(
     assert paired_station.commands == [("off", True), ("off", False)]
 
 
+@pytest.mark.parametrize(
+    ("control", "off", "expected"),
+    [
+        ("Auto", True, "off"),  # Off, then Auto: the station keeps off true
+        ("Auto", False, "off"),
+        ("Manual", True, "on"),
+        ("Manual", False, "off"),
+    ],
+)
+async def test_off_switch_ignores_stored_off_in_auto(
+    hass: HomeAssistant,
+    setup_entry: MockConfigEntry,
+    paired_station: FakeStation,
+    control: str,
+    off: bool,
+    expected: str,
+) -> None:
+    """The stored Manual Off only counts outside Auto; reading sends nothing."""
+    paired_station.state.update(control=control, off=off)
+    await setup_entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.hrv_station_off").state == expected
+    assert paired_station.commands == []
+
+
 async def test_speed_restarts_after_off(
     hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
 ) -> None:
@@ -266,7 +291,7 @@ async def test_no_notification(
 async def test_refused_while_off_no_notification(
     hass: HomeAssistant, setup_entry: MockConfigEntry, paired_station: FakeStation
 ) -> None:
-    """Refused speed while Off -> toast only, unit stays Off."""
+    """Refused speed with a stored Off, in Auto -> toast only."""
     await _turn_unit_off(hass)
     paired_station.state["control"] = "Auto"
     with (
@@ -275,7 +300,9 @@ async def test_refused_while_off_no_notification(
     ):
         await _select(hass, "select.hrv_station_speed", "3")
     create.assert_not_called()
-    assert hass.states.get("switch.hrv_station_off").state == "on"
+    # The stored Off is untouched, but it doesn't count in Auto.
+    assert paired_station.state["off"] is True
+    assert hass.states.get("switch.hrv_station_off").state == "off"
 
 
 async def test_running_defrost(

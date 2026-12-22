@@ -23,7 +23,7 @@ If the station says it is already paired, press **Forget Home Assistant** on the
 | `select.hrv_station_duty` | select | 12 options from the station |
 | `select.hrv_station_speed` | select | 1–4, Max |
 | `select.hrv_station_boost` | select | Off, 15–60 min |
-| `switch.hrv_station_off` | switch | **on = the unit is off** |
+| `switch.hrv_station_off` | switch | **on = the unit is off** (Manual Off; always off in Auto) |
 | `sensor.hrv_station_indoor_temperature` | °C | long-term statistics |
 | `sensor.hrv_station_indoor_humidity` | % | long-term statistics |
 | `sensor.hrv_station_outdoor_temperature` | °C | unknown when the station has no valid reading |
